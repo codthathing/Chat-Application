@@ -19,7 +19,7 @@ class Room(Base):
 
     id = Column(UUID, primary_key=True, default=uuid.uuid4)
     created_by = Column(UUID, ForeignKey('users.id'))
-    type = Column(Enum("group", "user"))
+    type = Column(Enum("group", "user", name="room_type"))
 
 class Group(Base):
     __tablename__ = "groups"
@@ -34,7 +34,7 @@ class GroupMember(Base):
     id = Column(Integer, primary_key=True)
     group_id = Column(UUID, ForeignKey('groups.id'), index=True)
     u_id = Column(UUID, ForeignKey('users.id'), index=True)
-    role = Column(Enum("admin", "member"), default="member")
+    role = Column(Enum("admin", "member", name="group_member_role"), default="member")
 
     __table_args__ = (UniqueConstraint("group_id", "u_id", name="unique_member"),)
 
@@ -47,7 +47,7 @@ class Friend(Base):
     u_id = Column(UUID, ForeignKey('users.id'), index=True)
     friend_firstname = Column(String, nullable=True)
     friend_lastname = Column(String, nullable=True)
-    status = Column(Enum("accepted", "declined", "pending"), default="pending")
+    status = Column(Enum("accepted", "declined", "pending", name="friend_request_status"), default="pending")
 
     __table_args__ = (UniqueConstraint("u_id", "friend_id", name="unique_friend_pair"),)
 
