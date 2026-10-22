@@ -1,50 +1,72 @@
-from requests import patch
-
-from app.checkers.types import UserDetailsFn
+from requests import patch, RequestException
 from app.models.user_model import User
+from app.store.store import store
 
-def user_settings_option(choice: int, user: User, user_details: UserDetailsFn):
-    match choice:
-        case 1:
-            new_username = input("\nEnter new username: ")
 
-            username_response = user.update_username(new_username)
+BASE_URL = "http://127.0.0.1:8000"
 
-            if username_response == "success":
-                response = patch(f"http://127.0.0.1:8000/users/username/{user.id}", json={"username": new_username, "u_id": user.id})
 
-                if not response.ok:
-                    print(f"\nUsername {new_username} not updated!")
-                else:
-                    print("\nUsername successfully changed!")
-            else:
-                print(username_response)
+def user_settings(user: User) -> None:
+    while True:
+        choice = input(f"\nUsername: {user.username}\nEmail: {user.email}\n\n1. Change username\n2. Update account email\n3. Back\n\n")
 
-            user_settings(user, user_details)
-        case 2:
-            new_email = input("\nEnter new email: ")
+        match choice:
+            case "1":
+                update_username(user)
+            case "2":
+                update_email(user)
+            case "3":
+                return
+            case _:
+                print("\nOption not available!")
 
-            email_response = user.update_email(new_email)
+def update_username(user: User) -> None:
+    new_username = input("\nEnter new username: ").strip()
 
-            if email_response == "success":
-                response = patch(f"http://127.0.0.1:8000/users/email/{user.id}", json={"email": new_email, "u_id": user.id})
+    if not new_username:
+        print("\nUsername cannot be empty.")
+        return
 
-                if not response.ok:
-                    print(f"\nEmail {new_email} not updated!")
-                else:
-                    print("\nEmail successfully changed!")
-            else:
-                print(email_response)
+    result = user.update_username(new_username)
 
-            user_settings(user, user_details)
-        case 3:
-            user_details(user)
-        case _:
-            choice = int(input(f"\n{choice} not part of options available\n\n1. Change username\n2. Update account email\n3. Go home\n\n"))
+    if result != "success":
+        print(result)
+        return
 
-            user_settings_option(choice, user, user_details)
+    try:
+        response = patch(f"{BASE_URL}/users/username/{user.id}", json={"username": new_username,"u_id": user.id}, headers={"Authorization": f"{store.token_type} {store.access_token}"}, timeout=10)
 
-def user_settings(user: User, user_details: UserDetailsFn):
-    choice = int(input(f"\nUsername: {user.username}\nEmail: {user.email}\n\n1. Change username\n2. Update account email\n3. Go home\n\n"))
+        if not response.ok:
+            print(f"\nUsername {new_username} not updated!")
+            return
 
-    user_settings_option(choice, user, user_details)
+        print("\nUsername successfully changed!")
+
+    except RequestException as error:
+        print(f"\nUnable to update username: {error}")
+
+
+def update_email(user: User) -> None:
+    new_email = input("\nEnter new email: ").strip()
+
+    if not new_email:
+        print("\nEmail cannot be empty.")
+        return
+
+    result = user.update_email(new_email)
+
+    if result != "success":
+        print(result)
+        return
+
+    try:
+        response = patch(f"{BASE_URL}/users/email/{user.id}", json={"email": new_email,"u_id": user.id,}, headers={"Authorization": f"{store.token_type} {store.access_token}"}, timeout=10)
+
+        if not response.ok:
+            print(f"\nEmail {new_email} not updated!")
+            return
+
+        print("\nEmail successfully changed!")
+
+    except RequestException as error:
+        print(f"\nUnable to update email: {error}")

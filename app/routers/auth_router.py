@@ -41,18 +41,18 @@ def login_for_access_token(form_data: Annotated[OAuth2PasswordRequestForm, Depen
     user = authenticate_user(form_data.username, form_data.password, db)
 
     if not user:
-        raise HTTPException(status_code=status.HTTP_401_UNAUTHORIZED, detail="Something went wrong. Try again!")
+        raise HTTPException(status_code=status.HTTP_401_UNAUTHORIZED, detail="Something went wrong! Try Again (Y/N)? ")
 
     token = create_access_token(str(user.username), str(user.id), timedelta(minutes=30))
-    return {"access_token": token, "token_type": "bearer"}
+    return {"access_token": token, "token_type": "Bearer"}
 
 def authenticate_user(username: str, password: str, db: db_dependency):
     user = db.query(models.User).filter(models.User.username == username).first()
 
     if not user:
-        raise False
+        return False
     if not bcrypt.checkpw(password.encode('utf-8'), user.password.encode('utf-8')):
-        raise False
+        return False
     else:
         return user
 

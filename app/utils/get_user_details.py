@@ -1,9 +1,28 @@
+from typing import TypedDict, Any
+
 from app.models.user_model import User
 from app.models.chatroom_model import DualChatRoom, MultiChatRoom
 from requests import get, post
 
+class AuthenticatedType(TypedDict):
+    user: User | None
+    access_token: str
+    token_type: str
 
-def create_user():
+
+def create_user_options(choice, user_data: Any) -> AuthenticatedType:
+    match choice:
+        case 1:
+            return authenticate_user(User(user_data["id"], user_data["username"], user_data["email"]))
+        case 2:
+            exit("\nThanks for using Freechat!")
+        case _:
+            choice = int(input(f"\n{choice} not part of options available!\n\n1. Login\n2.Exit\n\n"))
+
+            return create_user_options(choice, user_data)
+
+
+def create_user() -> AuthenticatedType:
     username: str = input("\nUsername (a-Z, 0-9, _): ")
     email: str = input("Email: ")
     password: str = input("Password: ")
@@ -21,7 +40,9 @@ def create_user():
 
         user_data = res.json()
 
-        return User(user_data["id"], user_data["username"], user_data["email"])
+        choice = int(input("\nAccount successfully created!\n\n1. Login\n2. Exit\n\n"))
+
+        return create_user_options(choice, user_data)
     except ValueError as e:
         print(str(e))
 
@@ -29,27 +50,25 @@ def create_user():
         return create_user() if choice.lower() == "y" else exit("\nThanks for using Freechat!")
 
 
-def verify_option(choice) -> User | None:
-    match choice.lower():
-        case "y":
-            return create_user()
-        case "n":
-            exit("\nThanks for using Freechat!")
-        case _:
-            choice = input(f"\n{choice.upper()} not an option! Do you want to create an account? (Y/N) ")
+def authenticate_user(user_object: User | None = None) -> AuthenticatedType:
+    username = input(f"\nEnter your username: ")
+    password = input(f"Enter your Password: ")
 
-            return verify_option(choice)
+    user_response = post("http://127.0.0.1:8000/auth/token", data={"username": username, "password": password}, timeout=10)
+    user_data = user_response.json()
 
+    if not user_response.ok:
+        choice = input(f"\n{user_data['detail']}")
 
-def get_user_details(user_name) -> User | None:
-    user: User | None = next((u for u in User.users if u.username == user_name), None)
+        return verify_option_found(choice)
 
-    if not user:
-        choice: str = input("\nNo user account found, do you want to create an account? (Y/N) ")
+    user = user_object or next((u for u in User.users if u.username == username), None)
 
-        user = verify_option(choice)
-    else:
-        response = get(f"http://127.0.0.1:8000/users/me/{user.id}")
+    access_token = user_data["access_token"]
+    token_type = user_data["token_type"]
+
+    if user:
+        response = get(f"http://127.0.0.1:8000/users/me/{user.id}", headers={"Authorization": f"{token_type} {access_token}"}, timeout=10)
 
         if not response.ok:
             exit(f"\nError: {response.status_code} {response.text}")
@@ -73,4 +92,46 @@ def get_user_details(user_name) -> User | None:
 
                 user.add_group(g["group_name"], multi_room)
 
-    return user
+    return {"user": user, "access_token": access_token, "token_type": token_type}
+
+
+def verify_option_not_found(choice) -> AuthenticatedType | None:
+    match choice:
+        case 1:
+            return create_user()
+        case 2:
+            exit("\nThanks for using Freechat!")
+        case _:
+            choice = input(f"\n{choice.upper()} not an option! Do you want to create an account? (Y/N) ")
+
+            return verify_option_not_found(choice)
+
+
+def verify_option_found(choice) -> AuthenticatedType:
+    match choice.lower():
+        case "y":
+            return authenticate_user()
+        case "n":
+            exit("\nThanks for using Freechat!")
+        case _:
+            choice = input(f"\n{choice.upper()} not an option! Do you want to try again? (Y/N) ")
+
+            return verify_option_found(choice)
+
+
+def get_user_details_options(choice) -> AuthenticatedType | None:
+    match choice.lower():
+        case "y":
+            return authenticate_user()
+        case "n":
+            choice = int(input(f"\n1. Create an account\n2. Exit\n\n"))
+
+            return verify_option_not_found(choice)
+        case _:
+            choice = input(f"\n{choice} not part of options available, have an account (Y/N)? ")
+            return get_user_details_options(choice)
+
+def get_user_details() -> AuthenticatedType | None:
+    choice = input("Have an account (Y/N)? ")
+
+    return get_user_details_options(choice)
