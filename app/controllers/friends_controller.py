@@ -48,13 +48,10 @@ def handle_friend_chat(user: User) -> None:
                 continue
 
             send_friend_message(user, room, message)
-
         elif choice == "2":
             return
-
         elif choice == "3":
             return
-
         else:
             print("\nOption not available!")
 

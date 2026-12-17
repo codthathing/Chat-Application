@@ -1,8 +1,12 @@
+import asyncio
 from typing import TypedDict, Any
 
 from app.models.user_model import User
 from app.models.chatroom_model import DualChatRoom, MultiChatRoom
 from requests import get, post
+
+from routers.rooms_router import connect_websocket
+
 
 class AuthenticatedType(TypedDict):
     user: User | None
@@ -77,6 +81,8 @@ def authenticate_user(user_object: User | None = None) -> AuthenticatedType:
 
         friends = user_details["friends"]
         groups = user_details["groups"]
+
+        asyncio.run(connect_websocket(access_token))
 
         if friends:
             for f in friends:

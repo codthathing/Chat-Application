@@ -39,6 +39,8 @@ class User:
     
     @username.setter
     def username(self, new_username: str) -> None:
+        from app.models.chatroom_model import ChatRoom
+
         for u in ChatRoom.roomUsers:
             if u.user_id == self._id:
                 u.username = new_username

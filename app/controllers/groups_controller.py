@@ -97,7 +97,6 @@ def group_chat_details(user: User, room: MultiChatRoom, group_name: str) -> None
                 continue
 
             send_group_message(user, room, message)
-
         elif is_admin and choice == "2":
             handle_add_admin(user, room)
         elif (is_admin and choice == "3") or (not is_admin and choice == "2"):
@@ -181,10 +180,7 @@ def groups_controller(user: User, start_action: str | None = None) -> None:
             room = find_group_room(user, group_name)
 
             if room is None:
-                print(
-                    f"\nGroup chat with {group_name} "
-                    "does not exist in your list!"
-                )
+                print(f"\nGroup chat with {group_name} does not exist in your list!")
                 continue
 
             group_chat_details(user, room, group_name)
